@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- La barra superior la pone cada pantalla (ver Pantalla.kt), de borde a borde. -->
+    <style name="Theme.MiVivienda" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/primario</item>
+        <item name="colorOnPrimary">@color/blanco</item>
+        <item name="colorPrimaryContainer">#DDEFF1</item>
+        <item name="colorOnPrimaryContainer">@color/primario_osc</item>
+        <item name="colorSecondary">@color/primario</item>
+        <item name="colorAccent">@color/primario</item>
+        <item name="colorTertiary">@color/acento</item>
+        <item name="colorSecondaryContainer">#DDEFF1</item>
+        <item name="colorOnSecondaryContainer">@color/primario_osc</item>
+        <item name="colorSurface">@color/blanco</item>
+        <item name="colorOutline">#D3DCE0</item>
+        <item name="android:colorBackground">@color/fondo</item>
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="materialButtonStyle">@style/MvBoton</item>
+        <item name="materialButtonOutlinedStyle">@style/MvBotonContorno</item>
+    </style>
+    <style name="MvBoton" parent="Widget.Material3.Button">
+        <item name="android:minHeight">48dp</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="MvBotonContorno" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="strokeColor">#C5D3D8</item>
+    </style>
+</resources>

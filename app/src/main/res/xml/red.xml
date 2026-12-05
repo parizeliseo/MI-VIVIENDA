@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Todo va cifrado (HTTPS), salvo la autogestión de la Cooperativa de Agua, que solo funciona por HTTP. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">agua.coop</domain>
+    </domain-config>
+</network-security-config>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primario">#0E5E6F</color>
+    <color name="primario_osc">#08404C</color>
+    <color name="acento">#F2A900</color>
+    <color name="blanco">#FFFFFF</color>
+    <color name="fondo">#F2F5F7</color>
+    <color name="icono_fondo">#0E5E6F</color>
+</resources>
