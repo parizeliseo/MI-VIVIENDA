@@ -11,3 +11,11 @@ repositorio (es público): GitHub Actions la toma del secreto `FIRMA_KEYSTORE_B6
   - `FIRMA_CLAVE`: la contraseña de la clave.
 - Guardá una copia de esos dos datos en un lugar seguro: sin la clave no se pueden publicar
   actualizaciones que se instalen encima de las anteriores.
+
+## Publicar la primera Release
+
+1. Cargar los dos secretos de arriba.
+2. *Actions → Compilar APK → Run workflow* (rama `main`).
+3. Al terminar queda la Release `vX.Y` con `MiVivienda-vX.Y.apk`. Desde ahí, cada versión nueva
+   (subir `versionCode` y `versionName` en `app/build.gradle.kts` y hacer push a `main`) se publica
+   sola y las apps instaladas se actualizan solas.

@@ -78,7 +78,7 @@ jobs:
       # Cada versión nueva en main (versionName en app/build.gradle.kts) crea su Release con el APK.
       # Las apps instaladas la encuentran y se actualizan solas.
       - name: Publicar en la Release
-        if: github.event_name == 'push' && steps.firma.outputs.ok == 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && steps.firma.outputs.ok == 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.version }}
