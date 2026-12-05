@@ -67,6 +67,23 @@ class DatosTest {
         assertEquals(1, Datos.casas(ctx).size)
     }
 
+    @Test fun fichaRealDeSigav() {
+        // tal cual la exporta SIGAV: una vivienda sin servicios cargados pero con una boleta del EPEN
+        Semilla.limpiar(ctx)
+        val r = FichaSigav.importar(ctx, JSONObject("""
+            {"formato": "SIGAV_FICHA_VIVIENDA", "version": 1, "generado": "2026-12-05T04:13:29+00:00",
+             "vivienda": {"codigo": "033/SMA/001", "nombre": "Casa 1", "direccion": "RIVADAVIA 470", "localidad": "San Martín de los Andes", "barrio": "Barrio 33"},
+             "servicios": [],
+             "boletas": [{"organismo": "EPEN", "numero_servicio": "", "periodo": "2026-09", "comprobante": "", "vencimiento": "2026-10-10",
+                          "importe": 58000.0, "consumo": 412.0, "unidad": "kWh", "estado": "PENDIENTE", "fecha_pago": ""}]}
+        """.trimIndent()))
+        assertEquals(1, r.serviciosNuevos)
+        assertEquals(1, r.boletasNuevas)
+        val luz = Datos.servicios(ctx, r.casa.id).single()
+        assertEquals(TipoServicio.LUZ, luz.tipo)
+        assertEquals(412.0, Datos.boletas(ctx, luz.id).single().consumo!!, 0.01)
+    }
+
     @Test fun pdfSinDuplicados() {
         val casa = Semilla.cargar(ctx)
         val luz = Datos.servicios(ctx, casa.id).first()

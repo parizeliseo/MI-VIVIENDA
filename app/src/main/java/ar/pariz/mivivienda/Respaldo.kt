@@ -68,8 +68,16 @@ object FichaSigav {
             for (i in 0 until (boletas?.length() ?: 0)) {
                 val b = boletas!!.getJSONObject(i)
                 val org = b.optString("organismo").uppercase()
-                val serv = porOrganismoYNumero["$org|${Datos.normalizarNumero(b.optString("numero_servicio"))}"]
-                    ?: porOrganismoYNumero[org] ?: continue
+                val numServ = b.optString("numero_servicio")
+                val serv = porOrganismoYNumero["$org|${Datos.normalizarNumero(numServ)}"] ?: porOrganismoYNumero[org]
+                    ?: run {
+                        // boleta de un servicio que la ficha no lista: se crea el servicio para no perderla
+                        if (org.isBlank()) return@run null
+                        val tipo = TipoServicio.deSigav(org)
+                        (Datos.buscarServicio(ctx, casa.id, tipo, numServ) ?: Servicio(casaId = casa.id, tipo = tipo, numero = numServ)
+                            .also { Datos.guardarServicio(ctx, it); nuevosS++ })
+                            .also { porOrganismoYNumero[org] = it }
+                    } ?: continue
                 val per = b.optString("periodo")
                 if (!Regex("""\d{4}-\d{2}""").matches(per)) continue
                 val nueva = Boleta(
