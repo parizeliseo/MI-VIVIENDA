@@ -83,6 +83,9 @@ class BoletaActivity : Pantalla() {
             Datos.servicio(this, it.getString("servicio"))?.let { s -> servicio = s }
         }
         title = if (o == null) "Nueva boleta" else "Boleta"
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = salir()
+        })
         dibujar()
         if (o == null && archivo.isNotBlank() && savedInstanceState == null) leerPdf(completarTodo = true)
     }
@@ -185,13 +188,16 @@ class BoletaActivity : Pantalla() {
             })
             return
         }
+        fun compacto(t: String, ic: Int, accion: () -> Unit) = boton(t, relleno = false) { accion() }.apply {
+            setIconResource(ic); iconSize = dp(18); iconPadding = dp(6); isSingleLine = true
+            setPadding(dp(8), paddingTop, dp(8), paddingBottom)
+        }
         zonaPdf.addView(fila().apply {
-            addView(boton("Ver PDF", relleno = false) { Archivos.abrir(this@BoletaActivity, f) }.apply { setIconResource(R.drawable.ic_doc) },
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
-            addView(boton("Compartir", relleno = false) {
-                val b = original
-                if (b != null && b.archivo == archivo) Compartir.compartir(this@BoletaActivity, listOf(b)) else Archivos.compartir(this@BoletaActivity, f)
-            },
+            addView(compacto("Ver", R.drawable.ic_doc) { Archivos.abrir(this@BoletaActivity, f, original?.id?.takeIf { original?.archivo == archivo }) },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
+            addView(compacto("Enviar", R.drawable.ic_share) { compartirActual(f) },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
+            addView(compacto("Copia", R.drawable.ic_save) { guardarCopia.launch(nombreCopia()) },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         })
         zonaPdf.addView(texto("Quitar el PDF de esta boleta", 13f, color = GRIS_TEXTO).apply {
@@ -206,7 +212,7 @@ class BoletaActivity : Pantalla() {
         val tipo = servicio.tipo
         trabajar("Leyendo la boleta…", { Lector.leer(Lector.texto(this, f), tipo) }) { d ->
             if (!d.algo) {
-                lectura.text = "No pude leer datos de este PDF (puede ser una imagen escaneada). Completalos mirando la boleta: tocá «Ver PDF»."
+                lectura.text = "No pude leer datos de este PDF (puede ser una imagen escaneada). Completalos mirando la boleta: tocá «Ver»."
                 lectura.visibility = View.VISIBLE
                 return@trabajar
             }
@@ -249,7 +255,42 @@ class BoletaActivity : Pantalla() {
         confirmarGuardado(b)
     }
 
+    /** Envía la boleta como está en pantalla (aunque todavía no se haya guardado). */
+    private fun compartirActual(f: File) {
+        val b = original?.takeIf { it.archivo == archivo }
+        if (b != null) Compartir.compartir(this, listOf(Datos.boleta(this, b.id) ?: b)) else Archivos.compartir(this, f)
+    }
+
+    private fun nombreCopia(): String {
+        val imp = leerImporte(importe.texto) ?: original?.importe ?: 0.0
+        return Compartir.nombreArchivo(Boleta(servicioId = servicio.id, periodo = periodoSel, importe = imp), servicio)
+    }
+
+    private val guardarCopia = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri: Uri? ->
+        val f = File(Archivos.carpeta(this), archivo)
+        if (uri != null && archivo.isNotBlank()) trabajar("Guardando la copia…", { Archivos.copiarA(this, f, uri) }) {
+            android.widget.Toast.makeText(this, "Copia guardada", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private var guardada = false
+
+    /** Hay una boleta nueva a medio cargar (sobre todo un PDF recién bajado del portal). */
+    private fun hayCambiosSinGuardar(): Boolean =
+        !guardada && original == null && (archivo.isNotBlank() || importe.texto.isNotBlank())
+
+    private fun salir() {
+        if (!hayCambiosSinGuardar()) { finish(); return }
+        MaterialAlertDialogBuilder(this).setTitle("¿Guardar la boleta?")
+            .setMessage(if (archivo.isNotBlank()) "El PDF ya está bajado. Si salís sin guardar, la boleta no queda en tu lista."
+                else "Si salís sin guardar, se pierden los datos cargados.")
+            .setPositiveButton("Guardar") { _, _ -> guardar() }
+            .setNegativeButton("Salir sin guardar") { _, _ -> guardada = true; finish() }
+            .setNeutralButton("Seguir editando", null).show()
+    }
+
     private fun confirmarGuardado(b: Boleta) {
+        guardada = true
         Datos.guardarBoleta(this, b)
         // si se quitó el PDF, el archivo viejo se borra cuando ya no lo usa ninguna boleta
         original?.archivo?.takeIf { it.isNotBlank() && it != b.archivo && it !in Datos.archivosEnUso(this) }
@@ -262,6 +303,7 @@ class BoletaActivity : Pantalla() {
         menu.agregarInicio()
         if (original != null) {
             menu.add(0, 2, 1, "Compartir")
+            menu.add(0, 3, 1, "Guardar copia del PDF…")
             menu.add(0, 1, 2, "Eliminar boleta")
         }
         return true
@@ -269,8 +311,9 @@ class BoletaActivity : Pantalla() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            android.R.id.home -> finish()
-            MENU_INICIO -> irAlInicio()
+            android.R.id.home -> salir()
+            MENU_INICIO -> if (hayCambiosSinGuardar()) salir() else irAlInicio()
+            3 -> if (archivo.isNotBlank()) guardarCopia.launch(nombreCopia())
             2 -> original?.let { Compartir.compartir(this, listOf(Datos.boleta(this, it.id) ?: it)) }
             1 -> original?.let { b ->
                 confirmar("¿Eliminar la boleta?", "${servicio.nombre} · ${periodoLargo(b.periodo)} · ${pesos(b.importe)}" +

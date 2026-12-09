@@ -81,7 +81,19 @@ open class Pantalla : AppCompatActivity() {
     }
 
     override fun onResume() { super.onResume(); Actualizador.enPrimerPlano = true }
-    override fun onPause() { Actualizador.enPrimerPlano = false; super.onPause() }
+
+    /** Los íconos de la barra van en blanco sobre el color de la app. */
+    override fun onPrepareOptionsMenu(menu: android.view.Menu): Boolean {
+        for (i in 0 until menu.size()) menu.getItem(i).let { it.icon = it.icon?.mutate()?.apply { setTint(Color.WHITE) } }
+        barra.overflowIcon?.mutate()?.setTint(Color.WHITE)
+        barra.navigationIcon?.mutate()?.setTint(Color.WHITE)
+        return super.onPrepareOptionsMenu(menu)
+    }
+    override fun onPause() {
+        Actualizador.enPrimerPlano = false
+        Datos.esperarEscritura(1500)    // que nada quede sin guardar si el sistema cierra la app
+        super.onPause()
+    }
 
     /** El contenido de cada pantalla va debajo de la barra. */
     override fun setContentView(view: View?) {

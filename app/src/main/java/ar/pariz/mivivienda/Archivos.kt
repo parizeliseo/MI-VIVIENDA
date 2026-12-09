@@ -153,17 +153,53 @@ object Archivos {
 
     fun uri(ctx: Context, f: File): Uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
 
-    fun abrir(ctx: Context, f: File) {
-        val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri(ctx, f), "application/pdf")
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        ctx.startActivity(Intent.createChooser(i, "Abrir boleta"))
+    /** Abre el PDF en el visor de la app (no hace falta tener otra app instalada). */
+    fun abrir(ctx: Context, f: File, boletaId: String? = null) {
+        ctx.startActivity(Intent(ctx, VisorPdfActivity::class.java)
+            .putExtra(VisorPdfActivity.EXTRA_ARCHIVO, f.absolutePath)
+            .putExtra(VisorPdfActivity.EXTRA_BOLETA, boletaId))
+    }
+
+    /** Abre el PDF con otra app del teléfono (lector de PDF, Drive…). */
+    fun abrirAfuera(ctx: Context, f: File) {
+        val u = uri(ctx, f)
+        val i = Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/pdf")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
+        i.clipData = android.content.ClipData.newRawUri("boleta", u)
+        try { ctx.startActivity(Intent.createChooser(i, "Abrir con").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+        catch (_: android.content.ActivityNotFoundException) {
+            android.widget.Toast.makeText(ctx, "No hay otra app para abrir PDF. Usá el visor de Mi Vivienda.", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /**
+     * Lanza el menú de compartir del sistema con permiso de lectura para cada archivo
+     * (WhatsApp, Gmail, Drive, Telegram, Bluetooth…).
+     */
+    fun enviar(ctx: Context, intent: Intent, uris: List<Uri>, titulo: String) {
+        if (uris.isNotEmpty()) {
+            val clip = android.content.ClipData.newRawUri("", uris[0])
+            uris.drop(1).forEach { clip.addItem(android.content.ClipData.Item(it)) }
+            intent.clipData = clip
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val elegir = Intent.createChooser(intent, titulo)
+        if (uris.isNotEmpty()) elegir.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try { ctx.startActivity(elegir) }
+        catch (_: android.content.ActivityNotFoundException) {
+            android.widget.Toast.makeText(ctx, "No hay ninguna app para compartir.", android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     fun compartir(ctx: Context, f: File, tipo: String = "application/pdf", titulo: String = "Compartir boleta") {
-        val i = Intent(Intent.ACTION_SEND).setType(tipo)
-            .putExtra(Intent.EXTRA_STREAM, uri(ctx, f))
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        ctx.startActivity(Intent.createChooser(i, titulo))
+        val u = uri(ctx, f)
+        enviar(ctx, Intent(Intent.ACTION_SEND).setType(tipo).putExtra(Intent.EXTRA_STREAM, u), listOf(u), titulo)
+    }
+
+    /** Copia un archivo a un destino elegido por el usuario (Guardar como…). */
+    fun copiarA(ctx: Context, f: File, destino: Uri) {
+        val out = ctx.contentResolver.openOutputStream(destino) ?: throw IllegalStateException("No se pudo crear el archivo.")
+        out.use { o -> f.inputStream().use { it.copyTo(o) } }
     }
 
     /** Archivo temporal para exportar (CSV, respaldo) y compartir. */

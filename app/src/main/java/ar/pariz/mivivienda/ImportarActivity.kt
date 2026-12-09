@@ -75,7 +75,9 @@ fun Activity.restaurarArchivoRespaldo(uri: Uri, despues: () -> Unit) {
 fun Activity.recibirPdf(uri: Uri, cerrar: Boolean, servicioFijo: Servicio? = null) {
     val casa = Datos.casaActual(this)
     if (casa == null) {
-        aviso("Primero cargá tu casa", "Abrí Mi Vivienda, cargá tu casa y sus servicios, y volvé a compartir la boleta.")
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setTitle("Primero cargá tu casa")
+            .setMessage("Abrí Mi Vivienda, cargá tu casa y sus servicios, y volvé a compartir la boleta.")
+            .setPositiveButton("Entendido") { _, _ -> if (cerrar) finish() }.setOnCancelListener { if (cerrar) finish() }.show()
         return
     }
     fun guardarEn(s: Servicio) {
@@ -93,5 +95,6 @@ fun Activity.recibirPdf(uri: Uri, cerrar: Boolean, servicioFijo: Servicio? = nul
             if (cerrar) finish()
         }
     }
-    if (servicioFijo != null) guardarEn(servicioFijo) else elegirServicio(casa, "¿De qué servicio es esta boleta?") { guardarEn(it) }
+    if (servicioFijo != null) guardarEn(servicioFijo)
+    else elegirServicio(casa, "¿De qué servicio es esta boleta?", cancelado = { if (cerrar) finish() }) { guardarEn(it) }
 }

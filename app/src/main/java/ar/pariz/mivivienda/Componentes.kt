@@ -61,12 +61,6 @@ fun Context.filaBoleta(b: Boleta, s: Servicio?, conServicio: Boolean, onClick: (
     })
 }
 
-/** 1234.5 → "1.234,5" (sin decimales si es entero). */
-fun numero(v: Double): String {
-    val f = java.text.NumberFormat.getNumberInstance(java.util.Locale.forLanguageTag("es-AR"))
-    f.maximumFractionDigits = 2
-    return f.format(v)
-}
 
 /** Lee importes escritos a mano: "12.345,67", "12345.67", "$ 12 345". */
 fun leerImporte(s: String): Double? {
@@ -148,17 +142,19 @@ fun Context.confirmar(titulo: String, mensaje: String, si: String, accion: () ->
 }
 
 /** Elegir uno de los servicios de la casa actual (para cargar una boleta o un PDF recibido). */
-fun Activity.elegirServicio(casa: Casa, titulo: String = "¿De qué servicio es?", listo: (Servicio) -> Unit) {
+fun Activity.elegirServicio(casa: Casa, titulo: String = "¿De qué servicio es?", cancelado: (() -> Unit)? = null, listo: (Servicio) -> Unit) {
     val lista = Datos.servicios(this, casa.id)
     if (lista.isEmpty()) {
         confirmar("Primero agregá un servicio", "Esta casa todavía no tiene servicios cargados.", "Agregar") {
-            startActivity(Intent(this, CasaActivity::class.java).putExtra(CasaActivity.EXTRA_CASA, casa.id))
+            startActivity(Intent(this, CasaActivity::class.java).putExtra(CasaActivity.EXTRA_CASA, casa.id).putExtra(CasaActivity.EXTRA_AGREGAR, true))
         }
         return
     }
     MaterialAlertDialogBuilder(this).setTitle(titulo)
         .setItems(lista.map { s -> s.nombre + (if (s.numero.isNotBlank()) " · ${s.numero}" else "") }.toTypedArray()) { _, i -> listo(lista[i]) }
-        .setNegativeButton("Cancelar", null).show()
+        .setNegativeButton("Cancelar") { _, _ -> cancelado?.invoke() }
+        .setOnCancelListener { cancelado?.invoke() }
+        .show()
 }
 
 /** Cartel suave de ayuda (fondo amarillo claro). */

@@ -11,10 +11,10 @@ object Semilla {
     }
 
     fun limpiar(ctx: Context) {
+        Datos.reiniciar()           // espera escrituras pendientes antes de borrar
         ctx.filesDir.listFiles()?.forEach { it.deleteRecursively() }
         ctx.getSharedPreferences("mivivienda", 0).edit().clear().putBoolean("permiso_avisos_pedido", true).commit()
         ctx.getSharedPreferences("actualizador", 0).edit().putLong("revisada", System.currentTimeMillis()).commit()
-        Datos.reiniciar()
     }
 
     fun cargar(ctx: Context): Casa {

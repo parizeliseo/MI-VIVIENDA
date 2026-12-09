@@ -156,7 +156,7 @@ class PantallasTest {
             if (v is ViewGroup) for (i in 0 until v.childCount) e(v.getChildAt(i))?.let { return it }
             return null }; e(it) }!!
         edit.setText("gas")
-        ShadowLooper.idleMainLooper()
+        ShadowLooper.idleMainLooper(400, java.util.concurrent.TimeUnit.MILLISECONDS)
         assertNotNull(buscar(h.window.decorView, "Gas"))
         // solo quedan las 14 boletas de gas
         assertNotNull(buscar(h.window.decorView, "14 boletas"))

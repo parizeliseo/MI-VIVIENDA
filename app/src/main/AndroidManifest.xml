@@ -59,6 +59,7 @@
         <activity android:name=".GastosActivity" android:exported="false" />
         <activity android:name=".AjustesActivity" android:exported="false" />
         <activity android:name=".GuiaActivity" android:exported="false" />
+        <activity android:name=".VisorPdfActivity" android:exported="false" />
         <activity android:name=".HistorialActivity" android:exported="false" />
         <activity android:name=".CasaActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize" />

@@ -23,7 +23,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
  */
 class HistorialActivity : Pantalla() {
 
-    companion object { const val EXTRA_FILTRO = "filtro" }
+    companion object {
+        const val EXTRA_FILTRO = "filtro"
+        private const val PAGINA = 60
+    }
 
     /** "todas", "pendientes", "pdf" o el id de un servicio. */
     private var filtro = "todas"
@@ -83,7 +86,7 @@ class HistorialActivity : Pantalla() {
             setPadding(dp(16), dp(10), dp(16), dp(4))
             fun chip(t: String, f: String) = addView(Chip(context).apply {
                 text = t; isCheckable = true; isChecked = filtro == f
-                setOnClickListener { filtro = f; dibujar() }
+                setOnClickListener { filtro = f; limite = PAGINA; dibujar() }
             })
             chip("Todas (${todas.size})", "todas")
             chip("Sin pagar (${todas.count { !it.pagada }})", "pendientes")
@@ -96,7 +99,12 @@ class HistorialActivity : Pantalla() {
             val buscar = Campo(this, "Buscar: servicio, mes, N° o importe", busqueda, android.text.InputType.TYPE_CLASS_TEXT)
             buscar.caja.startIconDrawable = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.ic_search)
             buscar.caja.endIconMode = com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT
-            buscar.edit.alCambiar { busqueda = it.trim(); llenar(filtradas, porId, todas.isEmpty()) }
+            buscar.edit.alCambiar {
+                // se espera a que termine de escribir: la lista no se rearma en cada letra
+                busqueda = it.trim(); limite = PAGINA
+                demora.removeCallbacksAndMessages(null)
+                demora.postDelayed({ if (!isFinishing) llenar(filtradas, porId, todas.isEmpty()) }, 250)
+            }
             raiz.addView(buscar.caja, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                 .apply { setMargins(dp(16), dp(6), dp(16), 0) })
         }
@@ -111,6 +119,9 @@ class HistorialActivity : Pantalla() {
     }
 
     private var busqueda = ""
+    private val demora = android.os.Handler(android.os.Looper.getMainLooper())
+    /** Cuántas boletas se dibujan (con muchas, se muestran de a tandas para que la lista sea ágil). */
+    private var limite = PAGINA
     private lateinit var contLista: LinearLayout
 
     /** ¿La boleta coincide con lo buscado? (servicio, empresa, mes, comprobante, importe, notas) */
@@ -145,8 +156,12 @@ class HistorialActivity : Pantalla() {
         val porFecha = orden == Orden.RECIENTES || orden == Orden.ANTIGUAS
         val grupos: List<Pair<String?, List<Boleta>>> =
             if (porFecha) visibles.groupBy { it.periodo }.map { (p, l) -> p to l } else listOf(null to visibles)
-        for ((p, grupo) in grupos.take(60)) {
-            if (p != null) contLista.addView(titulo(periodoLargo(p).replaceFirstChar { it.uppercase() }, pesos(grupo.sumOf { it.importe })))
+        var quedan = limite
+        for ((p, todasDelGrupo) in grupos) {
+            if (quedan <= 0) break
+            val grupo = todasDelGrupo.take(quedan)
+            quedan -= grupo.size
+            if (p != null) contLista.addView(titulo(periodoLargo(p).replaceFirstChar { it.uppercase() }, pesos(todasDelGrupo.sumOf { it.importe })))
             else contLista.addView(View(this), LinearLayout.LayoutParams(1, dp(8)))
             val caja = vertical()
             grupo.forEachIndexed { i, b ->
@@ -155,6 +170,9 @@ class HistorialActivity : Pantalla() {
             }
             contLista.addView(tarjeta(caja))
         }
+        if (visibles.size > limite) contLista.addView(boton("Mostrar ${minOf(PAGINA, visibles.size - limite)} más (quedan ${visibles.size - limite})", relleno = false) {
+            limite += PAGINA; llenar(filtradas, porId, sinNada)
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(16), dp(12), dp(16), 0) })
     }
 
     private fun renglon(b: Boleta, s: Servicio?): View {

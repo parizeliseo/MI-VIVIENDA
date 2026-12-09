@@ -58,7 +58,10 @@ object Compartir {
 
     /** Comparte una o varias boletas: los PDF con nombre claro y el resumen como texto. */
     fun compartir(ctx: Context, boletas: List<Boleta>) {
-        val dir = Archivos.exporte(ctx, "compartir").apply { deleteRecursively(); mkdirs() }
+        // cada envío en su carpeta: la app que recibe puede leer el archivo un rato después
+        val base = Archivos.exporte(ctx, "compartir").apply { mkdirs() }
+        base.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 2 * 24 * 3600_000L }?.forEach { it.deleteRecursively() }
+        val dir = File(base, System.currentTimeMillis().toString()).apply { mkdirs() }
         val usados = mutableSetOf<String>()
         val uris = ArrayList<Uri>()
         for (b in boletas) {
@@ -77,16 +80,18 @@ object Compartir {
             uris.size == 1 -> Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, uris[0])
             else -> Intent(Intent.ACTION_SEND_MULTIPLE).setType("application/pdf").putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
         }.putExtra(Intent.EXTRA_TEXT, texto).putExtra(Intent.EXTRA_SUBJECT, "Boletas · Mi Vivienda")
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        ctx.startActivity(Intent.createChooser(i, if (boletas.size == 1) "Compartir boleta" else "Compartir ${boletas.size} boletas"))
+        Archivos.enviar(ctx, i, uris, if (boletas.size == 1) "Compartir boleta" else "Compartir ${boletas.size} boletas")
     }
 
     /**
      * Guarda copias de los PDF en una carpeta elegida por el usuario (del teléfono, una tarjeta
      * o Drive), ordenadas en subcarpetas «Servicio/Año». Devuelve cuántas copió.
      */
-    fun guardarEnCarpeta(ctx: Context, arbol: Uri, boletas: List<Boleta>): Int {
-        val raiz = DocumentFile.fromTreeUri(ctx, arbol) ?: throw IllegalStateException("No se puede escribir en esa carpeta.")
+    fun guardarEnCarpeta(ctx: Context, arbol: Uri, boletas: List<Boleta>): Int =
+        guardarEnCarpeta(ctx, DocumentFile.fromTreeUri(ctx, arbol) ?: throw IllegalStateException("No se puede escribir en esa carpeta."), boletas)
+
+    fun guardarEnCarpeta(ctx: Context, raiz: DocumentFile, boletas: List<Boleta>): Int {
+        if (!raiz.canWrite()) throw IllegalStateException("No se puede escribir en esa carpeta. Elegí otra.")
         var n = 0
         for (b in boletas) {
             if (b.archivo.isBlank()) continue

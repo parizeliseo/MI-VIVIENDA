@@ -42,7 +42,14 @@ private val ES_AR = Locale.forLanguageTag("es-AR")
 fun Context.dp(v: Int): Int =
     TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
 
-fun pesos(v: Double): String = NumberFormat.getCurrencyInstance(ES_AR).format(v)
+// Los formateadores se crean una vez por hilo: crearlos en cada número hacía lentas las listas largas.
+private val fmtPesos = ThreadLocal.withInitial { NumberFormat.getCurrencyInstance(ES_AR) }
+private val fmtNumero = ThreadLocal.withInitial { NumberFormat.getNumberInstance(ES_AR).apply { maximumFractionDigits = 2 } }
+
+fun pesos(v: Double): String = fmtPesos.get()!!.format(v)
+
+/** 1234.5 → "1.234,5" (sin decimales si es entero). */
+fun numero(v: Double): String = fmtNumero.get()!!.format(v)
 
 /** "$ 1,2 M" / "$ 845 mil" para mosaicos chicos. */
 fun pesosCorto(v: Double): String = when {

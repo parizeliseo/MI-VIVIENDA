@@ -65,6 +65,8 @@ class GuiaActivity : Pantalla() {
                 • Desde **WhatsApp, el correo o Descargas**: abrí el PDF, tocá **Compartir** y elegí **Guardar en Mi Vivienda**. La app pregunta de qué servicio es.
                 • Todo lo que lee del PDF se puede corregir: cada empresa arma la boleta distinto.
                 • El **mes** de la boleta es el mes al que corresponde el gasto (no el del vencimiento). Así los gráficos muestran cuánto costó cada mes.
+                • Si salís de una boleta nueva sin guardarla, la app te pregunta: así no se pierde una boleta recién bajada.
+                • En cada boleta con PDF: **Ver** la abre en el visor de la app (no hace falta otra app), **Enviar** la reenvía y **Copia** guarda una copia del PDF donde elijas.
             """),
             Tema(R.drawable.ic_bell, "Vencimientos y avisos", """
                 • En el inicio, **Para pagar** muestra las boletas sin pagar, primero la que vence antes. Las vencidas aparecen en rojo.
@@ -82,6 +84,7 @@ class GuiaActivity : Pantalla() {
                 • **Guardar en…** una carpeta del teléfono, una tarjeta o Drive: se ordenan solas en carpetas **Servicio / Año**.
                 • **Más**: marcar como pagadas, como sin pagar o eliminar.
                 • Cada PDF guardado también queda copiado en **Descargas / Mi Vivienda / servicio**, para verlo con cualquier app de archivos.
+                • Con muchas boletas, la lista se muestra de a tandas: **Mostrar más** trae las siguientes.
             """),
             Tema(R.drawable.ic_chart, "Gastos y presupuesto", """
                 • **Gastos** muestra el total del año, el promedio por mes, el mes más caro y la comparación con el año anterior en los mismos meses.

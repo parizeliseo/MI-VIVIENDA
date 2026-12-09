@@ -57,10 +57,27 @@ object Datos {
     @Synchronized
     private fun guardar(ctx: Context) {
         if (enLote > 0) { pendienteGuardar = true; return }
+        // Se escribe en segundo plano para que la pantalla no espere al disco. Varios cambios
+        // seguidos se juntan en una sola escritura; cada pantalla, al salir, espera a que termine.
+        sucio = true
+        val app = ctx.applicationContext
+        escritor.execute { escribirSiHaceFalta(app) }
+    }
+
+    private val escritor = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "datos").apply { isDaemon = true } }
+    @Volatile private var sucio = false
+
+    private fun escribirSiHaceFalta(ctx: Context) {
+        val texto = synchronized(this) { if (!sucio) return; sucio = false; json(ctx).toString() }
         val f = archivo(ctx)
         val tmp = File(ctx.filesDir, "$ARCHIVO.tmp")
-        tmp.writeText(json(ctx).toString())
+        tmp.outputStream().use { out -> out.write(texto.toByteArray()); out.fd.sync() }
         if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+    }
+
+    /** Espera a que lo pendiente quede escrito en el disco (al salir de una pantalla y en respaldos). */
+    fun esperarEscritura(msMax: Long = 3000) {
+        runCatching { escritor.submit {}.get(msMax, java.util.concurrent.TimeUnit.MILLISECONDS) }
     }
 
     /** Varios cambios seguidos se guardan una sola vez al final. */
@@ -83,8 +100,10 @@ object Datos {
     }
 
     /** Solo para pruebas. */
-    @Synchronized
-    fun reiniciar() { cargado = false; casas.clear(); servicios.clear(); boletas.clear(); enLote = 0 }
+    fun reiniciar() {
+        esperarEscritura()
+        synchronized(this) { cargado = false; casas.clear(); servicios.clear(); boletas.clear(); enLote = 0 }
+    }
 
     // ---------- Casas ----------
 
@@ -178,8 +197,12 @@ object Datos {
     private val ordenBoletas = compareByDescending<Boleta> { it.periodo }
         .thenByDescending { fechaOrdenable(it.vencimiento) }.thenByDescending { it.creada }
 
+    /** dd/mm/aaaa → aaaammdd para ordenar (camino rápido sin expresiones regulares: se usa al ordenar miles). */
     fun fechaOrdenable(f: String): String =
-        Regex("""(\d{2})/(\d{2})/(\d{4})""").find(f)?.destructured?.let { (d, m, a) -> "$a$m$d" } ?: ""
+        if (f.length == 10 && f[2] == '/' && f[5] == '/') f.substring(6) + f.substring(3, 5) + f.substring(0, 2)
+        else REGEX_FECHA.find(f)?.destructured?.let { (d, m, a) -> "$a$m$d" } ?: ""
+
+    private val REGEX_FECHA = Regex("""(\d{2})/(\d{2})/(\d{4})""")
 
     @Synchronized
     fun guardarBoleta(ctx: Context, b: Boleta) { cargar(ctx); boletas[b.id] = b; guardar(ctx) }

@@ -132,6 +132,13 @@ Todo lo que se lee del PDF se puede corregir, porque cada empresa arma la boleta
 
 Si ya hay una boleta del mismo servicio y mes, la app pregunta antes de guardar. Así se pueden guardar cuotas o bimestres sin duplicar por error.
 
+Si salís de una boleta nueva sin guardarla (por ejemplo, una recién bajada del portal), la app pregunta si querés guardarla, salir sin guardar o seguir editando.
+
+**Ver, enviar y guardar una copia de una boleta.** En cada boleta con PDF hay tres botones:
+- **Ver:** la abre en el **visor de la app**, que no necesita otra aplicación. Desde el visor también se puede compartir, guardar una copia o abrirla con otra app.
+- **Enviar:** la reenvía por WhatsApp, correo, Drive, Telegram, Bluetooth, etc., con nombre claro y un resumen.
+- **Copia:** guarda una copia del PDF donde elijas (Descargas, tarjeta SD, Drive).
+
 ## 8. Vencimientos y avisos
 
 - La app avisa con sonido **unos días antes** del vencimiento (3 por defecto, se cambia en **Más → Primer aviso**), **el día anterior** y **el mismo día**.
@@ -151,6 +158,7 @@ Si ya hay una boleta del mismo servicio y mes, la app pregunta antes de guardar.
   - **Guardar en…** una carpeta del teléfono, una tarjeta SD o Google Drive. Se guardan solas en carpetas **Servicio / Año**.
   - **Más:** marcar como pagadas, marcar como sin pagar, elegir todas o eliminar.
 - **Menú ⋮ → Guardar todos los PDF en una carpeta:** hace una copia ordenada de todas las boletas de la lista.
+- **Muchas boletas:** la lista muestra las primeras 60 y **Mostrar más** trae las siguientes, para que la app siga ágil aunque tengas años de boletas cargadas.
 
 <img src="docs/capturas/09_seleccion.jpg" width="260" alt="Selección de varias boletas">
 

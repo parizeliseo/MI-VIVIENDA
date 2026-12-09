@@ -104,6 +104,7 @@ object Respaldo {
     fun nombre(): String = "MiVivienda_respaldo_${hoy().split("/").reversed().joinToString("-")}.zip"
 
     fun exportar(ctx: Context, destino: Uri) {
+        Datos.esperarEscritura()
         val out = ctx.contentResolver.openOutputStream(destino) ?: throw IllegalStateException("No se pudo crear el archivo.")
         ZipOutputStream(out.buffered()).use { zip ->
             zip.putNextEntry(ZipEntry("datos.json"))
